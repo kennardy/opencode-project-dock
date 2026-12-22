@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor">
+<!-- Soft Radar, OpenCode v2.6.7, packages/ui/src/components/spinner-frames.css
+MIT License
+
+Copyright (c) 2025 opencode
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<rect x="4" y="4" width="2" height="2" rx="0.48" opacity="0.5451">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.0679012;0.111111;0.154321;0.209877;0.253086;0.320988;0.796296;0.802469;0.808642;0.814815;0.932099;0.938272;0.950617;0.95679;0.993827;1" values="0.5451;0.3843;0.3098;0.2627;0.2275;0.2118;0.2;0.2;0.4667;0.7922;1;1;0.9804;0.6627;0.6078;0.5608;0.5451"/>
+</rect>
+<rect x="7" y="4" width="2" height="2" rx="0.48" opacity="1.0000">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.0617284;0.0679012;0.0740741;0.0802469;0.123457;0.191358;0.216049;0.271605;0.32716;0.364198;0.444444;0.919753;0.925926;0.932099;0.938272;1" values="1;1;0.8627;0.702;0.6118;0.549;0.3882;0.3412;0.2706;0.2314;0.2157;0.2;0.2;0.3843;0.7137;1;1"/>
+</rect>
+<rect x="10" y="4" width="2" height="2" rx="0.48" opacity="0.2000">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.0432099;0.0493827;0.0617284;0.0679012;0.185185;0.191358;0.197531;0.203704;0.246914;0.32716;0.364198;0.388889;0.425926;0.469136;0.567901;1" values="0.2;0.2;0.302;0.9608;1;1;0.902;0.7412;0.6118;0.5529;0.3647;0.3059;0.2784;0.2471;0.2235;0.2;0.2"/>
+</rect>
+<rect x="4" y="7" width="2" height="2" rx="0.48" opacity="0.2941">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.0308642;0.0679012;0.166667;0.666667;0.67284;0.685185;0.691358;0.808642;0.814815;0.82716;0.839506;0.87037;0.944444;0.95679;1" values="0.2941;0.2627;0.2353;0.2039;0.2;0.2196;0.8784;1;1;0.9412;0.6196;0.5961;0.5569;0.3804;0.3569;0.2941"/>
+</rect>
+<rect x="7" y="7" width="2" height="2" rx="0.48" opacity="0.6392">
+</rect>
+<rect x="10" y="7" width="2" height="2" rx="0.48" opacity="0.2000">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.166667;0.17284;0.185185;0.191358;0.308642;0.314815;0.32716;0.339506;0.37037;0.444444;0.45679;0.506173;0.567901;0.641975;0.697531;1" values="0.2;0.2;0.2196;0.8784;1;1;0.9412;0.6196;0.5961;0.5569;0.3804;0.3569;0.2863;0.2353;0.2078;0.2;0.2"/>
+</rect>
+<rect x="4" y="10" width="2" height="2" rx="0.48" opacity="0.2157">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.0679012;0.54321;0.549383;0.561728;0.567901;0.685185;0.691358;0.697531;0.703704;0.746914;0.820988;0.864198;0.925926;0.969136;1" values="0.2157;0.2;0.2;0.302;0.9608;1;1;0.902;0.7412;0.6118;0.5529;0.3765;0.3059;0.2471;0.2235;0.2157"/>
+</rect>
+<rect x="7" y="10" width="2" height="2" rx="0.48" opacity="0.2000">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.419753;0.425926;0.432099;0.438272;0.561728;0.567901;0.574074;0.580247;0.623457;0.691358;0.716049;0.771605;0.82716;0.91358;1" values="0.2;0.2;0.3843;0.7137;1;1;0.8627;0.702;0.6118;0.549;0.3882;0.3412;0.2706;0.2314;0.2039;0.2"/>
+</rect>
+<rect x="10" y="10" width="2" height="2" rx="0.48" opacity="0.2000">
+<animate attributeName="opacity" dur="1.8s" repeatCount="indefinite" keyTimes="0;0.296296;0.302469;0.308642;0.314815;0.432099;0.438272;0.450617;0.45679;0.493827;0.567901;0.611111;0.654321;0.709877;0.753086;0.820988;1" values="0.2;0.2;0.4667;0.7922;1;1;0.9804;0.6627;0.6078;0.5608;0.3843;0.3098;0.2627;0.2275;0.2118;0.2;0.2"/>
+</rect>
+</svg>

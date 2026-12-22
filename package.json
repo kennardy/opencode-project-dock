@@ -1,0 +1,17 @@
+{
+  "name": "local-projects-sidebar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Project Dock brings local projects and recent chats together in the OpenCode Desktop sidebar on macOS.",
+  "license": "MIT",
+  "repository": "github:kennardy/opencode-project-dock",
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": ["gui"],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  }
+}
