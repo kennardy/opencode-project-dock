@@ -7,8 +7,9 @@ import { trackVisibility } from "./visibility"
 import { avatar, labelStyle, newestFirst, recentChats, sortedProjects } from "./list"
 import { draftPicker } from "./picker"
 import { activity, trackUnread } from "./activity"
-import { projectDrag, orderMotion } from "./order"
-import { chatActions } from "./chat-actions"
+import { listDrag, orderMotion } from "./order"
+import { chatActions, draftActions } from "./chat-actions"
+import { chatPins } from "./pins"
 import { projectIcons } from "./project-icons"
 
 const pageSize = 50
@@ -23,13 +24,21 @@ export default plugin.defineWindow((ctx) => {
   const contracts = ctx.GetService("Contracts")
   const visibility = trackVisibility(ctx, projects)
   const unread = trackUnread(ctx)
-  const chatMenu = chatActions(ctx, unread)
+  const draftMenu = draftActions(ctx)
   draftPicker(ctx, projects, sort, icons, () => manage())
   const expanded = ctx.GetService("Store").Value<string[]>("expanded", [])
   const search = ctx.CreateEditor("")
   const changed = ctx.CreateSignal()
   const motion = orderMotion(() => changed.Fire())
-  const reorder = projectDrag(motion, move)
+  const reorder = listDrag(motion, move)
+  const pins = chatPins(ctx.GetService("Store").Value<string[]>("pinned", []))
+  const pinMotion = orderMotion(() => changed.Fire())
+  const pinDrag = listDrag(pinMotion, pins.move)
+  let pinsOpen = true
+  const chatMenu = chatActions(ctx, unread, pins, () => {
+    pinsOpen = true
+    changed.Fire()
+  })
   let hoveredProject = ""
   let searching = false
   function showSearch(value: boolean) {
@@ -101,7 +110,7 @@ export default plugin.defineWindow((ctx) => {
       visibility.reconcile(chats)
       const version = JSON.stringify([
         ctx.GetService("I18n").Locale().id, icons.version(), projects.Version(), expanded.Version(), changed.Version(), active?.id, active?.sessionId, active?.directory,
-        search.Version(), sort.Version(), unread.Version(), height, footer, maximize, view.reducedMotion, hideDuplicates,
+        search.Version(), sort.Version(), unread.Version(), pins.version(), height, footer, maximize, view.reducedMotion, hideDuplicates,
         drafts.map(t => [t.id, t.directory]), chats.map(s => [s.id, s.title, s.directory, s.busy, s.status, s.updated, s.created]),
       ])
       return view.Memo("projects", version, () => {
@@ -112,6 +121,8 @@ export default plugin.defineWindow((ctx) => {
           })
         }
         const pendingRead = new Set(unread.Get())
+        const pinned = pins.list(chats)
+        const pinnedIds = new Set(pinned.map(s => s.id))
         function indicators(key: string, state: ReturnType<typeof activity>) {
           const { attention, error, busy, fresh } = state
           return [
@@ -130,17 +141,20 @@ export default plugin.defineWindow((ctx) => {
               label: t("status.reply"), help: t("status.unread") }),
           ]
         }
-        function chatRow(key: string, title: string, selected: boolean, action: () => void, chat?: Session) {
+        function chatRow(key: string, title: string, selected: boolean, action: () => void, chat?: Session, draft?: TabInfo) {
           const state = activity(t, chat ? [chat] : [], active?.sessionId, pendingRead)
           return ui.frame({
             direction: "row",
-            onContextMenu: chat ? view.Handler(event => chatMenu(chat.id, event)) : undefined,
+            onContextMenu: chat ? view.Handler(event => chatMenu(chat.id, event))
+              : draft ? view.Handler(event => draftMenu(draft, event)) : undefined,
             key, role: "button", label: title + (state.label ? ` · ${state.label}` : ""),
-            help: title, focusable: true,
+            help: draft ? `${title}\n${draft.directory}` : title, focusable: true,
             w: "full", h: 28, px: 8, gap: 6, radius: 6, align: "center", shrink: false, hoverGroup: true,
             fill: selected ? "surface-press" : undefined, hover: "surface-hover",
             press: "surface-press", onPress: view.Handler(action),
           }, [
+            chat && pinnedIds.has(chat.id) && !key.startsWith("pinned-") &&
+              ui.icon("dock-pin", { size: 13, color: "text-faint" }),
             ui.text(title, { ...labelStyle, fadeOut: true, minW: 0, grow: 1,
               color: selected ? "text-chrome" : "text-muted", hoverGroupColor: "text-chrome" }),
             ...indicators(key, state),
@@ -157,6 +171,35 @@ export default plugin.defineWindow((ctx) => {
         const { source: dragging, gap } = motion.current()
         const source = manual ? matches.findIndex(p => p.id === dragging) : -1
         const reduced = view.reducedMotion
+        function pinnedList(height: number) {
+          const sizes = pinned.map(() => 31)
+          const drag = pinMotion.current()
+          const from = pinned.findIndex(chat => chat.id === drag.source)
+          return ui.col({
+            key: "pin-list", role: "list", label: t("pins.title"), w: "full", h: height,
+            scrollY: true, clip: true, shrink: false, mb: 7,
+            onDrag: view.Handler(e => pinDrag.drag(e, pinned, sizes, 31, reduced)),
+            onScroll: view.Handler(e => pinDrag.scroll(e.y ?? 0, pinned, sizes, 31, reduced)),
+          }, pinned.map((chat, index) => {
+            const before = drag.gap === index && index <= from
+            const after = drag.gap === index + 1 && index >= from
+            return ui.box({ key: `pin-slot-${chat.id}`, w: "full", h: 31, shrink: false }, [
+              ui.row({ w: "full", h: 28, pl: 4, align: "center",
+                offset: { y: pinMotion.offset(chat.id) }, opacity: pinMotion.opacity(chat.id) }, [
+                ui.frame({ direction: "row", key: `pin-handle-${chat.id}`, w: 24, h: 28, shrink: false,
+                  align: "center", justify: "center", cursor: drag.source ? "grabbing" : "grab",
+                  label: t("pins.move", { title: chat.title || t("chat.new") }), help: t("drag"),
+                  onContextMenu: view.Handler(e => chatMenu(chat.id, e)),
+                }, [ui.icon("dock-pin", { size: 15, color: "text-muted" })]),
+                ui.box({ grow: 1, minW: 0, h: 28 }, [sessionRow(chat, "pinned")]),
+              ]),
+              from >= 0 && (before || after) && ui.box({
+                key: `pin-insert-${drag.gap}`, pin: { left: 4, right: 0, top: before ? 0 : 29 },
+                h: 2, radius: 1, fill: "accent", raise: true,
+              }),
+            ])
+          }))
+        }
         const heights: number[] = []
         function append(index: number, row: UiNode, history?: UiNode, extra = 0) {
           if (!manual) {
@@ -247,7 +290,7 @@ export default plugin.defineWindow((ctx) => {
           const pending = drafts.filter(tab => owns(tab.directory))
           history.sort(newestFirst)
           for (const tab of pending)
-            children.push(chatRow(`draft-${tab.id}`, t("chat.new"), tab.active, () => tabs.Focus(tab.id)))
+            children.push(chatRow(`draft-${tab.id}`, t("chat.new"), tab.active, () => tabs.Focus(tab.id), undefined, tab))
           if (!history.length && !pending.length)
             children.push(chatRow(`empty-${id}`, t("chat.start"), false, start))
           const all = showAll.includes(id)
@@ -267,7 +310,8 @@ export default plugin.defineWindow((ctx) => {
             ...children,
           ]), extra)
         }
-        const recent = recentChats(chats, drafts, list, hideDuplicates)
+        const recent = recentChats(hideDuplicates ? chats.filter(chat => !pinnedIds.has(chat.id)) : chats,
+          drafts, list, hideDuplicates)
         const page = recent.sessions.slice(0, recentLimit)
         const hasMore = page.length < recent.sessions.length
         const count = recent.drafts.length + page.length + (hasMore ? 1 : 0)
@@ -275,17 +319,33 @@ export default plugin.defineWindow((ctx) => {
         // Desktop 2.6.7: navigation (189), gap above tabs (20), bottom inset (10).
         // Reserve the optional usage card and its top inset without touching the tabs.
         const panelHeight = height - 189 - 20 - 10 - (compact ? footer + 10 : 0)
-        const full = maximize && (visible || showRecent) && panelHeight >= 210
+        const showPins = pinned.length > 0 && pinsOpen
+        const full = maximize && (visible || showRecent || showPins) && panelHeight >= 210
         const available = full ? panelHeight - (compact ? 8 : 18) - 31 - (visible && searching ? 29 : 0)
           : height - 427 - (searching ? 34 : 0) - (compact ? footer + 31 : 0)
-        const room = Math.floor(available) - (count ? 38 : 0)
+        const space = Math.floor(available) - (count ? 38 : 0)
+        const pinRows = showPins ? Math.min(pinned.length, Math.max(1, Math.min(5, Math.floor((space - 38) / 93)))) : 0
+        const pinHeight = pinRows * 31
+        const room = space - (pinned.length ? 31 : 0) - (showPins ? pinHeight + 7 : 0)
         const capacity = visible ? Math.min(8, Math.round(room / (3 * 31))) : Math.floor(room / 31)
         const recentRows = showRecent ? Math.min(count, Math.max(1, capacity)) : 0
-        const remaining = Math.max(compact ? 2 * step : 60, room - recentRows * 31)
+        const minimum = pinned.length ? step : compact ? 2 * step : 60
+        const remaining = Math.max(minimum, room - recentRows * 31)
         const listHeight = visible ? Math.min(Math.max(31, list.length * step, contentHeight),
           compact ? Math.floor(remaining / step) * step : remaining) : 0
-        const recentHeight = full ? Math.min(count, Math.floor((room - listHeight) / 31)) * 31 : recentRows * 31
+        const recentHeight = full ? Math.min(count, Math.max(1, Math.floor((room - listHeight) / 31))) * 31 : recentRows * 31
         return ui.col({ w: "full", h: full ? panelHeight : undefined, pt: compact ? 6 : 10, pb: compact ? 2 : 8, clip: true }, [
+          pinned.length > 0 && ui.row({
+            key: "toggle-pinned", role: "button", label: t(pinsOpen ? "pins.collapse" : "pins.expand"),
+            w: "full", h: 28, mb: 3, pl: 8, gap: 6, radius: 6, align: "center", hover: "surface-hover",
+            focusable: true, hoverGroup: true,
+            onPress: view.Handler(() => { pinsOpen = !pinsOpen; changed.Fire() }),
+          }, [
+            ui.text(t("pins.title"), { ...labelStyle, color: "text-faint", hoverGroupColor: "text-muted" }),
+            ui.text(String(pinned.length), { size: 12, color: "text-faint", tabular: true }),
+            ui.icon(pinsOpen ? "chevron-down" : "chevron-right", { size: 12, color: "text-faint", revealOnHover: pinsOpen }),
+          ]),
+          showPins && pinnedList(pinHeight),
           ui.row({ w: "full", h: 28, mb: 3, pr: 2, align: "center" }, [
             ui.row({
               key: "toggle", grow: 1, minW: 0, h: 28, pl: 8, gap: 6, align: "center",
@@ -339,7 +399,7 @@ export default plugin.defineWindow((ctx) => {
             h: recentHeight - 3, gap: 3, scrollY: true, clip: true, shrink: false,
           }, [
             ...recent.drafts.map(tab => chatRow(`recent-draft-${tab.id}`, t("chat.new"), tab.active,
-              () => tabs.Focus(tab.id))),
+              () => tabs.Focus(tab.id), undefined, tab)),
             ...page.map(chat => sessionRow(chat, "recent")),
             hasMore && chatRow("more-recent-chats", t("more"), false, () => {
               recentLimit += pageSize

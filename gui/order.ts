@@ -1,14 +1,14 @@
-import type { Project } from "./projects"
+type Row = { id: string }
 
 // Measure the gesture against the scroll viewport so child controls never
 // interrupt it. Use the original row bounds, before any animation offsets.
-export function projectDrag(motion: ReturnType<typeof orderMotion>,
+export function listDrag(motion: ReturnType<typeof orderMotion>,
                             move: (source: string, target: string, placement: string) => void) {
   let scroll = 0
   let held = ""
   let last: UiEvent | undefined
 
-  function drag(event: UiEvent, list: Project[], heights: number[], step: number, reduced: boolean) {
+  function drag(event: UiEvent, list: Row[], heights: number[], step: number, reduced: boolean) {
     const x = event.x ?? -1, y = event.y ?? -1
     let top = 0
     if (event.phase === "down") {
@@ -68,7 +68,7 @@ export function projectDrag(motion: ReturnType<typeof orderMotion>,
   }
   return {
     drag,
-    scroll(y: number, list: Project[], heights: number[], step: number, reduced: boolean) {
+    scroll(y: number, list: Row[], heights: number[], step: number, reduced: boolean) {
       scroll = y
       if (last) drag(last, list, heights, step, reduced)
     },
@@ -83,7 +83,7 @@ export function orderMotion(redraw: () => void) {
   const offsets = new Map<string, number>()
   let run = 0
 
-  function preview(list: Project[], reduced: boolean, id = "", at = -1, commit = false, step = 31) {
+  function preview(list: Row[], reduced: boolean, id = "", at = -1, commit = false, step = 31) {
     if (source === id && gap === at) return
     const token = ++run
     const shifts = new Map<string, number>()
