@@ -1,10 +1,11 @@
 import { translator } from "./i18n"
 import ui from "@opencode/ui"
 import type { Project } from "./projects"
+import type { ProjectIcons } from "./project-icons"
 import { avatar, labelStyle, sortedProjects } from "./list"
 
 export function draftPicker(ctx: WindowContext, projects: StoreValue<Project[]>, sort: StoreValue<string>,
-                            add: () => void) {
+                            icons: ProjectIcons, add: () => void) {
   const t = translator(ctx)
   const tabs = ctx.GetService("Tabs")
   const composer = ctx.GetService("Composer")
@@ -80,7 +81,7 @@ export function draftPicker(ctx: WindowContext, projects: StoreValue<Project[]>,
       return ui.row({ key: "project-picker", role: "button", label: title, help, focusable: true,
         h: 26, maxW: 152, shrink: true, minW: 0, px: 6, gap: 5, align: "center",
         radius: 6, hover: "surface-hover", onPress: open }, [
-        project ? avatar(project) : ui.icon("folder", { size: 15, color: "text-muted" }),
+        project ? avatar(project, icons) : ui.icon("folder", { size: 15, color: "text-muted" }),
         ui.text(title, { ...labelStyle, fadeOut: true, minW: 0, shrink: true, color: "text-muted" }),
         ui.icon("chevron-down", { size: 12, color: "text-faint" }),
       ])
@@ -111,7 +112,7 @@ export function draftPicker(ctx: WindowContext, projects: StoreValue<Project[]>,
               label: p.name, help: [p.name, ...p.folders].join("\n"), w: "full", h: 34, shrink: false,
               px: 8, gap: 8, align: "center", radius: 6, hover: "surface-hover",
               fill: selected ? "surface-selected" : undefined, onPress: view.Handler(() => select(p)) }, [
-              avatar(p),
+              avatar(p, icons),
               ui.text(p.name, { ...labelStyle, color: "text-chrome", minW: 0, maxW: 300, fadeOut: true }),
               ui.text(p.folders.length === 1 ? p.directory : t("folders", { count: p.folders.length }), {
                 ...labelStyle, color: "text-faint", grow: 1, minW: 0, fadeOut: true }),

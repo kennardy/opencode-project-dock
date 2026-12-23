@@ -1,6 +1,6 @@
 id = "local-projects-sidebar"
 name = "Project Dock"
-version = "1.0.0"
+version = "1.1.0"
 contract = "1.23"
 entry = "init.ts"
 description = "Organize local projects and recent chats. Pick folders in Finder, rename chats, and delete chats with confirmation."

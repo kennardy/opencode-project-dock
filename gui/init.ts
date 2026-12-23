@@ -9,20 +9,22 @@ import { draftPicker } from "./picker"
 import { activity, trackUnread } from "./activity"
 import { projectDrag, orderMotion } from "./order"
 import { chatActions } from "./chat-actions"
+import { projectIcons } from "./project-icons"
 
 const pageSize = 50
 
 export default plugin.defineWindow((ctx) => {
   const t = translator(ctx)
   const { projects, manage, sort, chooseOrder, move, fullHeight } = manager(ctx, project => edit(project))
-  const edit = projectEditor(ctx, projects)
+  const icons = projectIcons(ctx)
+  const edit = projectEditor(ctx, projects, icons)
   const tabs = ctx.GetService("Tabs")
   const sessions = ctx.GetService("Sessions")
   const contracts = ctx.GetService("Contracts")
   const visibility = trackVisibility(ctx, projects)
   const unread = trackUnread(ctx)
   const chatMenu = chatActions(ctx, unread)
-  draftPicker(ctx, projects, sort, () => manage())
+  draftPicker(ctx, projects, sort, icons, () => manage())
   const expanded = ctx.GetService("Store").Value<string[]>("expanded", [])
   const search = ctx.CreateEditor("")
   const changed = ctx.CreateSignal()
@@ -98,7 +100,7 @@ export default plugin.defineWindow((ctx) => {
       const hideDuplicates = visibility.hidden.Get()
       visibility.reconcile(chats)
       const version = JSON.stringify([
-        ctx.GetService("I18n").Locale().id, projects.Version(), expanded.Version(), changed.Version(), active?.id, active?.sessionId, active?.directory,
+        ctx.GetService("I18n").Locale().id, icons.version(), projects.Version(), expanded.Version(), changed.Version(), active?.id, active?.sessionId, active?.directory,
         search.Version(), sort.Version(), unread.Version(), height, footer, maximize, view.reducedMotion, hideDuplicates,
         drafts.map(t => [t.id, t.directory]), chats.map(s => [s.id, s.title, s.directory, s.busy, s.status, s.updated, s.created]),
       ])
@@ -211,7 +213,7 @@ export default plugin.defineWindow((ctx) => {
               w: 24, h: rowHeight, key: `drag-${id}`,
               cursor: dragging ? "grabbing" : "grab", label: t("project.move", { name }), help: dragging ? undefined : t("drag"),
             }, [ui.box({ center: true, w: 24, h: rowHeight }, [
-              avatar(project),
+              avatar(project, icons),
               ui.box({ key: `handle-${id}`, pin: { top: (rowHeight - 20) / 2, left: 2 }, w: 20, h: 20, center: true,
                 revealOnHover: true, radius: 5, fill: "surface-1" }, [
                 ui.canvas({ w: 14, h: 16, viewBox: [14, 16], shapes: [0, 1, 2, 3, 4, 5].map(i => ({
@@ -226,7 +228,7 @@ export default plugin.defineWindow((ctx) => {
               align: "center", radius: 6, mr: hovered ? 2 * 24 + 4 : state.label ? 6 : 0,
               onPress: view.Handler(() => toggle(id, !unfolded)),
             }, [
-              order !== "manual" && avatar(project),
+              order !== "manual" && avatar(project, icons),
               ui.text(name, { ...labelStyle, key: hovered ? "short" : "full", minW: 0, grow: 1, fadeOut: true,
                 hoverGroupColor: "text-muted", color: selected && !unfolded ? "text-chrome" : "text-faint" }),
               ...indicators(`project-${id}`, state),

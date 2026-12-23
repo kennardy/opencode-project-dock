@@ -1,5 +1,6 @@
 import ui from "@opencode/ui"
 import type { Project } from "./projects"
+import type { ProjectIcons } from "./project-icons"
 
 export const labelStyle = { size: 13, weight: 440, lineHeight: 16, tracking: -0.04, noWrap: true }
 
@@ -20,16 +21,22 @@ export function initial(name: string) {
   return Array.from(first.toUpperCase())[0]
 }
 
-export function avatar(project: Project) {
+export function picture(src: string, size: number, fallback: UiNode) {
+  return ui.image({ src, w: size, h: size, radius: size / 4, fit: "contain", shrink: false }, fallback)
+}
+
+export function avatar(project: Project, icons: ProjectIcons) {
   if (project.icon) return ui.icon(project.icon, {
     size: 16, color: project.color ? ui.hex(project.color) : "icon-base",
   })
-  return ui.box({
+  const letter = ui.box({
     w: 16, h: 16, shrink: false, radius: 4, center: true, clip: true,
     gradient: ["surface-4", "surface-1"], border: "avatar-ring", borderWidth: 0.5,
   }, [ui.text(initial(project.name), {
     size: 11, lineHeight: 14, weight: "medium", color: project.color ? ui.hex(project.color) : "text-chrome",
   })])
+  const src = icons.image(project)
+  return src ? picture(src, 16, letter) : letter
 }
 
 export function sortedProjects(list: Project[], order: string, query: string, chats: Session[]) {

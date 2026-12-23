@@ -20,6 +20,14 @@ opencode plugin add github:kennardy/opencode-project-dock
 
 The project list starts empty. **Recent** shows local chats already known to Desktop, including chats whose tabs you closed. The screenshots use demo data.
 
+## Project icons
+
+**Auto** shows the icon OpenCode found for your project. For a group, it checks the workspace first, then the folders in order. If no icon is available, you’ll see the project’s initial.
+
+Open **… → Edit project** to pick a specific folder’s icon, choose a built-in symbol, or select the initial. Hover over a detected icon to see its folder. Click **Auto** to follow OpenCode again. Your choice appears in the sidebar and the new chat picker.
+
+Existing custom icons and colors are preserved. Project Dock reads embedded images from the local OpenCode server and stores only your selection. It never downloads icons from external sites.
+
 ## Work from the sidebar
 
 | To… | Do this |

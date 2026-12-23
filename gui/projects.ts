@@ -6,6 +6,7 @@ export type Project = {
   folders: string[]
   previous: string[]
   icon?: string
+  iconSource?: string
   color?: string
 }
 
@@ -26,7 +27,8 @@ function config(t: Translate, folders: string[]) {
 }
 
 export async function saveProject(ctx: WindowContext, projects: StoreValue<Project[]>, version: number,
-                                  name: string, icon: string, color: string, folders: string[], current?: Project) {
+                                  name: string, icon: string, color: string, folders: string[], current?: Project,
+                                  iconSource = "auto") {
   const t = translator(ctx)
   const app = ctx.GetService("App")
   const list = projects.Get()
@@ -55,6 +57,7 @@ export async function saveProject(ctx: WindowContext, projects: StoreValue<Proje
     const previous = current ? [current.directory, ...current.previous].filter(path => path !== directory) : []
     project = { id: current?.id ?? token, directory, previous, name, folders, icon, color }
   }
+  project.iconSource = iconSource
   checkVersion()
   projects.Set(current ? list.map(p => p.id === current.id ? project : p) : [project, ...list])
 }

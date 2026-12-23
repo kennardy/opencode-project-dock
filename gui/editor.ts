@@ -2,7 +2,8 @@ import { translator } from "./i18n"
 import ui from "@opencode/ui"
 import { basename, saveProject } from "./projects"
 import type { Project } from "./projects"
-import { initial } from "./list"
+import { initial, picture } from "./list"
+import { sourceFor, type ProjectIcons } from "./project-icons"
 import { chooseFolders } from "./finder"
 import { colorPicker } from "./palette"
 
@@ -30,7 +31,7 @@ const colors = [
 const parent = (path: string) => path.slice(0, path.lastIndexOf("/")) || "/"
 type Listing = { data: { path: string, type: string }[] }
 
-export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]>) {
+export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]>, native: ProjectIcons) {
   const t = translator(ctx)
   const dialog = ctx.GetService("Dialog")
   const server = ctx.GetService("Server")
@@ -46,17 +47,23 @@ export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]
   let children: string[] = []
   let directory = home
   let icon = "", color = "", error = "", listingError = ""
+  let source = "auto"
+  const groupRoot = () => current && JSON.stringify(current.folders) === JSON.stringify(folders)
+    ? current.directory : undefined
+  const validSource = () => source === "initial" || source === groupRoot() || folders.includes(source) ? source : "auto"
   let revision = 0, generation = 0, request = 0
   let saving = false, loading = false, dropping = false, picking = false
   const pickColor = colorPicker(ctx, hex => { color = hex; changed.Fire() })
   const popover = ctx.GetService("Popover")
   function iconButton(view: View, symbol: string, title: string) {
+    const selected = icon === symbol && (!!symbol || validSource() === "initial")
     return ui.box({ key: `icon-${symbol || "initial"}`, role: "button", label: title, help: title, focusable: true,
       center: true, w: 28, h: 28, radius: 6, hover: "surface-hover",
-      fill: icon === symbol ? "surface-selected" : undefined,
-      border: icon === symbol ? (color ? ui.hex(color) : "border-strong") : undefined, borderWidth: icon === symbol ? 1 : 0,
+      fill: selected ? "surface-selected" : undefined,
+      border: selected ? (color ? ui.hex(color) : "border-strong") : undefined, borderWidth: selected ? 1 : 0,
       onPress: view.Handler(() => {
         icon = symbol
+        source = "initial"
         if (popover.IsOpen("project-icons")) popover.Close()
         changed.Fire()
       }),
@@ -173,7 +180,7 @@ export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]
     saving = true
     changed.Fire()
     try {
-      await saveProject(ctx, projects, revision, name.Text().trim(), icon, color, folders, current)
+      await saveProject(ctx, projects, revision, name.Text().trim(), icon, color, folders, current, validSource())
       if (token === generation) close()
     } catch (reason) {
       if (token !== generation) return
@@ -187,7 +194,7 @@ export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]
     id: "project-editor", size: "x-large", radius: 14, onDismiss: reset,
     render(view) {
       const narrow = ctx.GetService("Layout").Narrow()
-      return view.Memo("form", `${ctx.GetService("I18n").Locale().id}:${generation}:${changed.Version()}:${name.Version()}:${filter.Version()}:${narrow}`, () => {
+      return view.Memo("form", `${ctx.GetService("I18n").Locale().id}:${native.version()}:${generation}:${changed.Version()}:${name.Version()}:${filter.Version()}:${narrow}`, () => {
         const query = filter.Text().trim().toLowerCase()
         const entries = children.filter(path => basename(path).toLowerCase().includes(query))
         const locked = saving || picking || dropping
@@ -198,6 +205,15 @@ export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]
           ui.iconButton({ key, icon: symbol, label: text, help: text, size: "small",
             variant: "ghost-muted", disabled: saving, onPress: view.Handler(action) })
         const tint = color ? ui.hex(color) : "icon-base"
+        const mode = validSource()
+        const choices = native.choices(folders, groupRoot(), mode)
+        const src = mode === "auto" ? choices[0]?.src : choices.find(item => item.path === mode)?.src
+        const letter = ui.text(initial(name.Text() || t("project")), { size: 20, color: color ? ui.hex(color) : "text-chrome" })
+        function choose(path: string) {
+          icon = ""
+          source = path
+          changed.Fire()
+        }
         const browser = ui.col({ key: "directories", minW: 0, minH: 0, grow: 3, shrink: true, gap: 6 }, [
           ui.row({ h: 28, align: "center", gap: 4 }, [
             small("up", "arrow-up", t("up"), () => browse(parent(directory))),
@@ -279,9 +295,27 @@ export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]
           ui.row({ w: "full", align: "center", gap: 10 }, [
             ui.box({ center: true, radius: 9, w: 38, h: 38, fill: "surface-2" },
               [icon ? ui.icon(icon, { size: 22, color: tint })
-                : ui.text(initial(name.Text() || t("project")), { size: 20, color: color ? ui.hex(color) : "text-chrome" })]),
+                : src ? picture(src, 30, letter) : letter]),
             ui.field({ key: "name", editor: name, label: t("project.name"), placeholder: t("project.name"),
               grow: 1, minW: 0, disabled: saving, onSubmit: view.Handler(save) }),
+          ]),
+          ui.row({ gap: 8, align: "center", w: "full", h: 30 }, [
+            ui.box({ key: "icon-auto", role: "button", label: t("icons.auto"), help: t("icons.autoHelp"),
+              focusable: true, h: 28, px: 10, center: true, radius: 6, hover: "surface-hover",
+              fill: mode === "auto" ? "surface-selected" : undefined, borderWidth: 1,
+              border: mode === "auto" ? "border-strong" : "border-weak",
+              onPress: view.Handler(() => choose("auto")) }, [
+              ui.text(t("icons.auto"), { size: 13, color: "text-chrome" }),
+            ]),
+            label(t(choices.length ? "icons.detected" : "icons.missing")),
+            ui.row({ minW: 0, grow: 1, gap: 4, scrollX: true, clip: true, h: 30 }, choices.map(({ path, src }) =>
+              ui.box({ key: `detected-${path}`, role: "button", label: t("icons.use", { path }), help: path,
+                w: 28, h: 28, shrink: false, center: true, radius: 6, focusable: true, hover: "surface-hover",
+                borderWidth: mode === path ? 1 : 0, border: mode === path ? "border-strong" : undefined,
+                fill: mode === path ? "surface-selected" : undefined,
+                onPress: view.Handler(() => choose(path)) }, [
+                picture(src, 20, ui.icon("folder", { size: 16, color: "icon-weak" })),
+              ]))),
           ]),
           ui.row({ gap: 10, align: "center", wrap: true, justify: "between", w: "full" }, [
             ui.row({ gap: 2, wrap: true, align: "center" }, [
@@ -341,6 +375,7 @@ export function projectEditor(ctx: WindowContext, projects: StoreValue<Project[]
     name.SetText(project?.name || "")
     folders = project?.folders.slice() || []
     icon = project?.icon || ""
+    source = sourceFor(project)
     color = project?.color || ""
     dialog.Open("project-editor")
     name.Focus()
